@@ -45,7 +45,7 @@ cargo test
 cargo test --release -- --ignored     # needs a GPU and 2 GB of disk space
 ```
 
-On Linux, install `libwayland-dev` and `libxkbcommon-dev` first.
+On Linux, install `libfontconfig1-dev`, `libwayland-dev` and `libxkbcommon-dev` first.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org). The hooks check that,
 and refuse to credit AI agents.

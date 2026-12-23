@@ -41,7 +41,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 mesa-vulkan-drivers fonts-dejavu-core
+          sudo apt-get install -y libfontconfig1-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 mesa-vulkan-drivers fonts-dejavu-core
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - name: Format
