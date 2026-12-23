@@ -91,19 +91,27 @@ fn one_gigabyte() {
         editor.insert("the start");
         editor.visible_rows();
     });
-    let mut slowest = Duration::ZERO;
-    for i in 0..5000u64 {
-        let start = Instant::now();
-        editor.place_caret(i * 7_919_317 % (SIZE - 1000), false);
-        editor.insert("edit");
-        editor.visible_rows();
-        slowest = slowest.max(start.elapsed());
-    }
+    let mut times: Vec<_> = (0..5000u64)
+        .map(|i| {
+            let start = Instant::now();
+            editor.place_caret(i * 7_919_317 % (SIZE - 1000), false);
+            editor.insert("edit");
+            editor.visible_rows();
+            start.elapsed()
+        })
+        .collect();
+    times.sort();
+    let (median, most, slowest) = (times[2500], times[4950], times[4999]);
     println!(
-        "{:<44} {slowest:>10.2?}",
-        "slowest of 5000 edits all over the file"
+        "5000 edits all over the file: median {median:.2?}, 99% {most:.2?}, max {slowest:.2?}"
     );
-    assert!(slowest < FRAME);
+    // The shared machines of GitHub Actions pause now and then, whatever the program does.
+    let limited = if std::env::var_os("CI").is_some() {
+        most
+    } else {
+        slowest
+    };
+    assert!(limited < FRAME, "edits took {limited:?}");
 
     // Disks differ, so there is no limit here. The interface never waits for this anyway.
     let expected = editor.buffer.len();
