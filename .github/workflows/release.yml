@@ -1,0 +1,108 @@
+# Builds and publishes a release for every version tag. The tag can be pushed, or be created
+# together with a release on GitHub. The release notes come from CHANGELOG.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > release-notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  build:
+    needs: notes
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+          - os: windows-latest
+            targets: x86_64-pc-windows-msvc
+          # Programs built on an old version of Ubuntu also run on newer ones, but not the reverse.
+          - os: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-dev libxkbcommon-dev
+      - name: Build
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          rustup toolchain install
+          rustup target add ${{ matrix.targets }}
+          for target in ${{ matrix.targets }}; do
+            cargo build --release --locked --target "$target"
+          done
+          mkdir -p dist
+      - name: Package for macOS
+        if: runner.os == 'macOS'
+        run: |
+          scripts/package-macos.sh target/{aarch64,x86_64}-apple-darwin/release/notes
+          ditto -c -k --keepParent dist/Notes.app "dist/notes-$GITHUB_REF_NAME-macos.zip"
+      - name: Package for Windows
+        if: runner.os == 'Windows'
+        run: |
+          cp target/x86_64-pc-windows-msvc/release/notes.exe LICENSE assets/FiraMono-LICENSE dist
+          cd dist
+          7z a "notes-$GITHUB_REF_NAME-windows-x86_64.zip" notes.exe LICENSE FiraMono-LICENSE
+      - name: Package for Linux
+        if: runner.os == 'Linux'
+        run: |
+          name="notes-$GITHUB_REF_NAME-linux-x86_64"
+          mkdir "dist/$name"
+          cp target/x86_64-unknown-linux-gnu/release/notes packaging/notes.desktop \
+            LICENSE assets/FiraMono-LICENSE "dist/$name"
+          tar -czf "dist/$name.tar.gz" -C dist "$name"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ runner.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish
+        run: |
+          cd files
+          tag="$GITHUB_REF_NAME"
+          # Already exists if the tag was created by drafting a release on GitHub.
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --title "$tag"
+          fi
+          gh release upload "$tag" --clobber notes-*
+          gh release edit "$tag" --notes-file release-notes.md --draft=false
