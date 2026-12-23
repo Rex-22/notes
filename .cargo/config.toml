@@ -1,0 +1,4 @@
+# LLD links much faster than the default linker on Windows. Linux already uses it by default, and
+# the default linker on macOS is just as fast.
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"

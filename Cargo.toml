@@ -1,0 +1,62 @@
+[package]
+name = "notes"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+description = "A small, fast, no-frills text editor"
+license = "MIT"
+repository = "https://github.com/Rex-22/notes"
+publish = false
+
+[dependencies]
+# Only what a window, some rectangles and some text need.
+bevy = { version = "0.20.1", default-features = false, features = [
+    "std",
+    "bevy_asset",
+    "bevy_clipboard",
+    "bevy_core_pipeline",
+    "bevy_render",
+    "bevy_text",
+    "bevy_ui",
+    "bevy_ui_render",
+    "bevy_window",
+    "bevy_winit",
+    "keyboard",
+    "mouse",
+    "system_clipboard",
+    "system_font_discovery",
+    "wayland",
+    "x11",
+] }
+memchr = "2"
+# Must match the version bevy_text uses: it interprets Bevy's text layouts.
+parley = { version = "0.11", default-features = false, features = ["std"] }
+rfd = "0.18"
+unicode-segmentation = "1"
+unicode-width = "0.2"
+
+[dev-dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["bevy_log"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+
+# Bevy systems get everything they use as arguments.
+[lints.clippy]
+too_many_arguments = "allow"
+type_complexity = "allow"
+
+# Bevy's recommended build settings: https://bevy.org/learn/quick-start/getting-started/setup/
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+# Saves several gigabytes in the target directory.
+debug = false
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = true
