@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check commit messages and authors
+        env:
+          # The first commit was made by GitHub, before there were any rules.
+          BASE: ${{ github.event.pull_request.base.sha || '3ec385976c0a87521773a8e22f92574622278994' }}
+        run: scripts/check-commits.sh "$BASE..HEAD"
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 mesa-vulkan-drivers fonts-dejavu-core
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --check
+      - run: cargo clippy --release --all-targets -- -D warnings
+      - run: cargo test --release
+      # Uses the software renderer on Linux and Windows.
+      - name: Test the user interface
+        run: cargo test --release --bin notes edit_and_save -- --ignored
+      - name: Test a 1 GB file
+        run: cargo test --release --test large_file -- --ignored --nocapture
