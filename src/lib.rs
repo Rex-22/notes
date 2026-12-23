@@ -1,4 +1,5 @@
 //! Notes, a small and fast text editor.
 
 pub mod buffer;
+pub mod rows;
 pub mod storage;
