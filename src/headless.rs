@@ -3,6 +3,7 @@
 use crate::{add_notes, session::Session, ui};
 use bevy::{
     camera::RenderTarget,
+    core_pipeline::mip_generation::experimental::depth::DownsampleDepthPipelines,
     input::{
         ButtonState,
         keyboard::{Key, KeyboardInput},
@@ -11,6 +12,7 @@ use bevy::{
     },
     prelude::*,
     render::{
+        RenderApp,
         render_resource::TextureFormat,
         view::screenshot::{Screenshot, ScreenshotCaptured},
     },
@@ -226,6 +228,11 @@ fn edit_and_save() {
     let path = file("small.txt", content.as_bytes());
     let mut notes = Notes::start(Some(&path));
     let before = notes.screenshot("1-open");
+    let renderer = notes.app.sub_app(RenderApp).world();
+    assert!(
+        !renderer.contains_resource::<DownsampleDepthPipelines>(),
+        "compiles shaders that are slow on Windows"
+    );
 
     // Clicking puts the caret where the text is, and typing goes there.
     let row = |row: f32| 30.0 + (row + 0.5) * ui::ROW_HEIGHT;

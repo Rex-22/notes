@@ -12,7 +12,9 @@ mod ui;
 use bevy::{
     prelude::*,
     render::{
-        RenderPlugin,
+        RenderApp, RenderPlugin, RenderStartup,
+        batching::gpu_preprocessing::{GpuPreprocessingMode, GpuPreprocessingSupport},
+        init_gpu_resource,
         settings::{MemoryHints, PowerPreference, WgpuSettings},
     },
     ui::UiSystems,
@@ -105,6 +107,18 @@ fn add_notes(app: &mut App, session: Session) {
                 .chain(),
         )
         .add_systems(PostUpdate, ui::draw_caret.after(UiSystems::PostLayout));
+    app.sub_app_mut(RenderApp).add_systems(
+        RenderStartup,
+        disable_culling.after(init_gpu_resource::<GpuPreprocessingSupport>),
+    );
+}
+
+/// Culling is for 3D scenes. DirectX needs minutes to compile its shaders, and nothing is drawn
+/// until that is done.
+fn disable_culling(mut support: ResMut<GpuPreprocessingSupport>) {
+    if support.is_culling_supported() {
+        support.max_supported_mode = GpuPreprocessingMode::PreprocessingOnly;
+    }
 }
 
 /// Draws a few frames at the start, because fonts and shaders are not ready for the first one.
