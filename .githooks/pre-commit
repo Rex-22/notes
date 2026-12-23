@@ -1,0 +1,11 @@
+#!/bin/sh
+# Everything in this repository is committed under one address.
+expected=rubenb364@gmail.com
+
+for ident in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+    if ! git var "$ident" | grep -qF "<$expected>"; then
+        echo "Commits here must be made as $expected. Run:" >&2
+        echo "    git config user.email $expected" >&2
+        exit 1
+    fi
+done

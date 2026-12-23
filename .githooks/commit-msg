@@ -1,0 +1,25 @@
+#!/bin/sh
+# Checks a commit message: it has to follow Conventional Commits, and must not credit an AI agent.
+# https://www.conventionalcommits.org
+
+# Leave out what git removes itself.
+message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1")
+subject=$(printf '%s\n' "$message" | sed -n '/[^[:space:]]/{p;q;}')
+
+types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+if ! printf '%s\n' "$subject" | grep -qE "^($types)(\([a-z0-9-]+\))?!?: [^ ]" &&
+    ! printf '%s\n' "$subject" | grep -qE '^(Merge|Revert|fixup!|squash!) ?'; then
+    echo "The commit message has to look like 'type: description', where type is one of:" >&2
+    echo "    $types" >&2
+    exit 1
+fi
+
+agents='claude|anthropic|openai|chatgpt|codex|copilot|cursor|gemini|devin|aider|windsurf|opencode'
+agents="$agents|jules|amp|\[bot\]|ai[ -]?agent"
+credits='^[[:space:]]*(co-?authored|signed-off|assisted|generated|co-?developed|reviewed)-(by|with):'
+if printf '%s\n' "$message" | grep -iE "$credits" | grep -qiwE "$agents" ||
+    printf '%s\n' "$message" | grep -iE '(generated|created|written) (with|by)' |
+    grep -qiwE "$agents"; then
+    echo "Remove the lines that credit an AI agent from the commit message." >&2
+    exit 1
+fi
