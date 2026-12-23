@@ -2,6 +2,8 @@
 
 mod events;
 mod input;
+#[cfg(target_os = "macos")]
+mod macos;
 mod session;
 mod ui;
 
@@ -65,6 +67,8 @@ fn main() -> AppExit {
     add_notes(&mut app, session);
 
     events::set_waker((**app.world().resource::<EventLoopProxyWrapper>()).clone());
+    #[cfg(target_os = "macos")]
+    macos::install();
 
     let exit = app.run();
     notes::storage::finish_saves();

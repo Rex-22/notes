@@ -330,6 +330,8 @@ pub fn refresh(
     if window.title != title {
         window.title = title;
     }
+    #[cfg(target_os = "macos")]
+    crate::macos::set_safe_to_quit(session.is_safe_to_quit());
 
     let status = status(&mut session.editor);
     let question = session.prompt.as_ref().map(|prompt| prompt.content(&name));
