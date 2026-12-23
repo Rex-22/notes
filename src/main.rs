@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod events;
+#[cfg(test)]
+mod headless;
 mod input;
 #[cfg(target_os = "macos")]
 mod macos;
